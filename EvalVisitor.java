@@ -1,0 +1,58 @@
+import org.antlr.v4.runtime.tree.ParseTree;
+import org.antlr.v4.runtime.tree.TerminalNode;
+
+import java.util.HashMap;
+import java.util.Map;
+
+public class EvalVisitor extends ExprBaseVisitor<Integer> {
+    private final Map<String, Integer> memory = new HashMap<>();
+
+    @Override
+    public Integer visitAssign(ExprParser.AssignContext ctx) {
+        String id = ctx.ID().getText();
+        int value = visit(ctx.expr());
+        memory.put(id, value);
+        return value;
+    }
+
+    @Override
+    public Integer visitPrintExpr(ExprParser.PrintExprContext ctx) {
+        int value = visit(ctx.expr());
+        System.out.println(value);
+        return 0;
+    }
+
+    @Override
+    public Integer visitInt(ExprParser.IntContext ctx) {
+        return Integer.parseInt(ctx.INT().getText());
+    }
+
+    @Override
+    public Integer visitId(ExprParser.IdContext ctx) {
+        String id = ctx.ID().getText();
+        if (!memory.containsKey(id)) {
+            System.err.println("Undefined variable: " + id);
+            return 0;
+        }
+        return memory.get(id);
+    }
+
+    @Override
+    public Integer visitMulDiv(ExprParser.MulDivContext ctx) {
+        int left = visit(ctx.expr(0));
+        int right = visit(ctx.expr(1));
+        return ctx.op.getType() == ExprParser.MUL ? left * right : left / right;
+    }
+
+    @Override
+    public Integer visitAddSub(ExprParser.AddSubContext ctx) {
+        int left = visit(ctx.expr(0));
+        int right = visit(ctx.expr(1));
+        return ctx.op.getType() == ExprParser.ADD ? left + right : left - right;
+    }
+
+    @Override
+    public Integer visitParens(ExprParser.ParensContext ctx) {
+        return visit(ctx.expr());
+    }
+}
